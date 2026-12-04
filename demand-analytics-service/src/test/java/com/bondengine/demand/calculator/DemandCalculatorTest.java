@@ -100,4 +100,68 @@ class DemandCalculatorTest {
         assertEquals(0, response.getEstimatedDemand()
                 .compareTo(new BigDecimal("1100.000000")));
     }
+
+@Test
+void shouldKeepDemandUnchangedWhenPriceDoesNotChange() {
+
+    DemandAnalysisResponse response = calculator.calculate(
+            createRequest("10000", "1000", "10000", "-2"));
+
+    assertEquals(0, response.getEstimatedDemand()
+            .compareTo(new BigDecimal("1000.000000")));
+}
+
+@Test
+void shouldKeepDemandUnchangedWithZeroElasticity() {
+
+    DemandAnalysisResponse response = calculator.calculate(
+            createRequest("10000", "1000", "12000", "0"));
+
+    assertEquals(0, response.getEstimatedDemand()
+            .compareTo(new BigDecimal("1000.000000")));
+}
+
+@Test
+void shouldAcceptMaximumNegativeElasticity() {
+
+    DemandAnalysisResponse response = calculator.calculate(
+            createRequest("10000", "1000", "10500", "-10"));
+
+    assertEquals(0, response.getEstimatedDemand()
+            .compareTo(new BigDecimal("500.000000")));
+}
+
+@Test
+void shouldRejectElasticityBelowMinimum() {
+
+    DemandAnalysisRequest request =
+            createRequest("10000", "1000", "10500", "-10.1");
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> calculator.calculate(request)
+    );
+}
+
+@Test
+void shouldRejectZeroBaseDemand() {
+
+    DemandAnalysisRequest request =
+            createRequest("10000", "0", "10500", "-2");
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> calculator.calculate(request)
+    );
+}
+
+@Test
+void shouldClampNegativeEstimatedDemandToZero() {
+
+    DemandAnalysisResponse response = calculator.calculate(
+            createRequest("10000", "1000", "20000", "-2"));
+
+    assertEquals(0, response.getEstimatedDemand()
+            .compareTo(BigDecimal.ZERO));
+}
 }

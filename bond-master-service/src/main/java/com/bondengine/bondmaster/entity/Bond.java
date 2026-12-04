@@ -23,8 +23,8 @@ public class Bond {
     @Column(nullable = false, precision = 18, scale = 6)
     private BigDecimal faceValue;
 
-    @Column(nullable = false, precision = 8, scale = 4)
-    private BigDecimal couponRate;
+   @Column(nullable = true, precision = 8, scale = 4)
+private BigDecimal couponRate;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = true)

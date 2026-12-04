@@ -38,16 +38,37 @@ public class PricingCalculator {
             BigDecimal marketYield,
             LocalDate settlementDate,
             String dayCountConvention) throws Exception {
+           if (bond == null) {
+    throw new IllegalArgumentException("Bond is required");
+}
 
+if (cashFlows == null || cashFlows.isEmpty()) {
+    throw new IllegalArgumentException(
+            "At least one cash flow is required");
+}
+
+
+if (marketYield == null) {
+    throw new IllegalArgumentException("Market yield is required");
+}
+
+if (settlementDate == null) {
+    throw new IllegalArgumentException("Settlement date is required");
+}
+
+if (dayCountConvention == null || dayCountConvention.isBlank()) {
+    throw new IllegalArgumentException(
+            "Day count convention is required");
+}
         int frequency = getFrequency(bond.getCouponFrequency());
 
         BigDecimal periodicYield = marketYield
                 .divide(BigDecimal.valueOf(100L * frequency), MC);
 
-        if (periodicYield.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
-                    "Periodic yield must be greater than -100%");
-        }
+        if (periodicYield.compareTo(BigDecimal.ZERO) < 0) {
+    throw new IllegalArgumentException(
+            "Periodic yield cannot be negative");
+}
 
         BigDecimal dirtyPrice = BigDecimal.ZERO;
         List<CashFlowValuation> valuations = new ArrayList<>();
@@ -93,6 +114,10 @@ public class PricingCalculator {
             valuation.setPresentValue(presentValue);
 
             valuations.add(valuation);
+        }
+        if (valuations.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No future cash flows exist after settlement date");
         }
 
         BigDecimal accruedInterest = calculateAccruedInterest(

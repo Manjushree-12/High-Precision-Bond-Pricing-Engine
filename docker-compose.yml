@@ -1,0 +1,179 @@
+services:
+
+  postgres:
+    image: postgres:18
+    container_name: bond-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  bond-master-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: bond-master-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bond_master_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  market-data-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: market-data-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/market_data_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  convention-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: convention-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/convention_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cash-flow-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: cash-flow-service
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cash_flow_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pricing-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: pricing-service
+    ports:
+      - "8085:8085"
+    environment:
+      BOND_MASTER_URL: http://bond-master-service:8081
+      MARKET_DATA_URL: http://market-data-service:8082
+      CASH_FLOW_URL: http://cash-flow-service:8084
+      CONVENTION_URL: http://convention-service:8083
+    depends_on:
+      - bond-master-service
+      - market-data-service
+      - cash-flow-service
+      - convention-service
+    restart: unless-stopped
+
+  risk-analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: risk-analytics-service
+    ports:
+      - "8086:8086"
+    restart: unless-stopped
+
+  demand-analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: demand-analytics-service
+    ports:
+      - "8087:8087"
+    restart: unless-stopped
+
+  valuation-orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      args:
+        SERVICE_DIR: valuation-orchestrator
+    ports:
+      - "8088:8088"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/valuation_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      BOND_MASTER_URL: http://bond-master-service:8081
+      MARKET_DATA_URL: http://market-data-service:8082
+      CONVENTION_URL: http://convention-service:8083
+      CASH_FLOW_URL: http://cash-flow-service:8084
+      PRICING_URL: http://pricing-service:8085
+      RISK_URL: http://risk-analytics-service:8086
+      DEMAND_URL: http://demand-analytics-service:8087
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bond-master-service:
+        condition: service_started
+      market-data-service:
+        condition: service_started
+      convention-service:
+        condition: service_started
+      cash-flow-service:
+        condition: service_started
+      pricing-service:
+        condition: service_started
+      risk-analytics-service:
+        condition: service_started
+      demand-analytics-service:
+        condition: service_started
+    restart: unless-stopped
+  bond-valuation-frontend:
+    build:
+      context: ./bond-valuation-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - valuation-orchestrator
+    restart: unless-stopped
+
+
+
+volumes:
+  postgres_data:

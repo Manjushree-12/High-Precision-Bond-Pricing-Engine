@@ -122,7 +122,9 @@ private void validateCouponDetails(BondRequest request) {
 
     if (request.getBondType() == BondType.ZERO_COUPON) {
 
-        if (request.getCouponRate().compareTo(BigDecimal.ZERO) != 0) {
+        if (request.getCouponRate() == null ||
+            request.getCouponRate().compareTo(BigDecimal.ZERO) != 0) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Zero-coupon bonds must have a coupon rate of 0"
@@ -138,8 +140,14 @@ private void validateCouponDetails(BondRequest request) {
     }
     else {
 
-        if (request.getCouponFrequency() == null) {
+        if (request.getCouponRate() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Coupon rate is required"
+            );
+        }
 
+        if (request.getCouponFrequency() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Coupon frequency is required for coupon-bearing bonds"
