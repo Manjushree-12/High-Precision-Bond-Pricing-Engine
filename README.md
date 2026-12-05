@@ -1,4 +1,4 @@
-# High-Precision Bond Pricing Engine
+﻿# High-Precision Bond Pricing Engine
 
 A microservices-based bond valuation platform designed to calculate bond prices, analyze financial risk and estimate demand using price elasticity.
 
@@ -76,7 +76,7 @@ Docker Desktop must be running before starting the application.
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Manjushree-12/High-Precision-Bond-Pricing-Engine
 cd Bond-Pricing-Engine
 ```
 
