@@ -1,4 +1,4 @@
-services:
+﻿services:
 
   postgres:
     image: postgres:18
@@ -126,6 +126,25 @@ services:
       - "8087:8087"
     restart: unless-stopped
 
+  seed-data:
+    image: postgres:18
+    container_name: bond-seed-data
+    entrypoint: ["/bin/bash", "/seed/seed.sh"]
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+    volumes:
+      - ./docker/postgres:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      bond-master-service:
+        condition: service_started
+      market-data-service:
+        condition: service_started
+      cash-flow-service:
+        condition: service_started
+    restart: "no"
+
   valuation-orchestrator:
     build:
       context: .
@@ -148,6 +167,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      seed-data:
+        condition: service_completed_successfully
       bond-master-service:
         condition: service_started
       market-data-service:
@@ -163,6 +184,7 @@ services:
       demand-analytics-service:
         condition: service_started
     restart: unless-stopped
+
   bond-valuation-frontend:
     build:
       context: ./bond-valuation-frontend
@@ -172,8 +194,6 @@ services:
     depends_on:
       - valuation-orchestrator
     restart: unless-stopped
-
-
 
 volumes:
   postgres_data:
