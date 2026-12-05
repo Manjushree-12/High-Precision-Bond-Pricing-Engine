@@ -3,7 +3,7 @@
 **Candidate Name:** Manjushree R G  
 **Institution & Roll Identifier:** Madras Institute of Technology, Anna University - 2023503524
 **GitHub Repository Link:** https://github.com/Manjushree-12/High-Precision-Bond-Pricing-Engine 
-**Target Commit Hash:** To be updated  
+**Target Commit Hash:** 637fe8fd37d5f7aac5b17eeebc13283b58b1f341  
 
 ## 1. Problem Definition
 
@@ -94,4 +94,5 @@ Microservices improve modularity and independent deployment but introduce networ
 An initial AI suggestion treated zero market yield as invalid. This was incorrect because zero yield is a valid bond-pricing input. The validation logic was corrected to allow zero yield and reject negative yields. Corresponding test coverage was added.
 
 AI-generated suggestions and outputs were reviewed and verified before implementation.
+
 
